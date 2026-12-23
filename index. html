@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi pastilla</title>
+<meta name="description" content="Control de pastillas anticonceptivas con ciclo de 21 días activos y 7 de descanso. Se registra la toma con un toque y se ve un blíster de 28 círculos. Recordatorio visual de hora y modo oscuro.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top, 0px);padding-bottom:env(safe-area-inset-bottom, 0px);--bg:#f1f0f5;--card:#e2e1ea;--ink:#272336;--soft:#646078;--pill:#a8466f;--onpill:#fff;--rest:#c9d3d1;--ok:#24705d;--late:#a84a12;--sheet:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1822;--card:#282533;--ink:#efedf6;--soft:#aaa6bd;--pill:#e58aae;--onpill:#2a0f1b;--rest:#3d4a49;--ok:#72cbb1;--late:#f2a267;--sheet:#282533;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1822;--card:#282533;--ink:#efedf6;--soft:#aaa6bd;--pill:#e58aae;--onpill:#2a0f1b;--rest:#3d4a49;--ok:#72cbb1;--late:#f2a267;--sheet:#282533;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree, system-ui, sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:420px;margin:auto;padding:16px 18px 28px;text-align:center}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible, input:focus-visible, select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;text-align:left}
+#ring{width:60px;height:60px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--pill) var(--p,0%), var(--card) 0)}
+#ring b{width:48px;height:48px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:20px}
+header div:nth-child(2){flex:1}
+h1{font-size:19px;margin:0}
+header p,.soft{margin:0;color:var(--soft);font-size:14px}
+#gear{width:48px;height:48px;font-size:26px}
+#main{width:min(70vw, 270px);aspect-ratio:1;border-radius:50%;margin:26px auto 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:var(--pill);color:var(--onpill);font-size:28px;font-weight:800;line-height:1.15;box-shadow:0 0 0 10px var(--card)}
+#main small{font-size:16px;font-weight:600;margin-top:8px}
+#main:active{transform:scale(.97)}
+#main[data-s="done"]{background:var(--ok);color:var(--bg)}
+#main[data-s="rest"],#main[data-s="wait"]{background:var(--rest);color:var(--ink)}
+#status{margin:20px 0 0;font-weight:600;min-height:22px}
+#status.late{color:var(--late)}
+#undo{min-height:44px;color:var(--soft);text-decoration:underline;font-size:14px}
+#missed{border:2px solid var(--late);border-radius:14px;padding:12px;margin:6px 0;font-size:14px;text-align:left}
+#missed button{display:block;margin-top:8px;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);font-weight:600}
+#pack{background:var(--card);border-radius:22px;padding:14px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:10px 0}
+.c{aspect-ratio:1;border-radius:50%;padding:0;font-size:13px;font-weight:600;background:var(--pill);color:var(--onpill);box-shadow:inset 0 -3px 0 #0003}
+.c.r{background:var(--rest);color:var(--ink)}
+.c.t{background:var(--bg);color:var(--ok);box-shadow:inset 0 3px 5px #0005;font-size:17px}
+.c.f{opacity:.55}
+.c.m{background:none;color:var(--late);border:2px dashed var(--late);box-shadow:none}
+.c.h{outline:3px solid var(--ink);outline-offset:2px;opacity:1}
+.c:disabled{cursor:default}
+[hidden]{display:none!important}
+dialog{border:0;border-radius:22px;padding:20px;width:min(92vw, 380px);background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:#0008}
+label{display:block;font-weight:600;margin-bottom:14px;text-align:left}
+input, select{display:block;width:100%;min-height:48px;margin-top:4px;padding:0 12px;font:inherit;border-radius:12px;border:1px solid var(--soft);background:var(--bg);color:var(--ink)}
+.b{display:block;width:100%;min-height:50px;border-radius:25px;font-weight:800;margin-top:10px;background:var(--card)}
+.b.p{background:var(--pill);color:var(--onpill)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div id="ring"><b id="num">-</b></div>
+    <div>
+      <h1 id="title">Mi pastilla</h1>
+      <p id="kind"></p>
+      <p id="next"></p>
+    </div>
+    <button id="gear" aria-label="Configuración">⚙️</button>
+  </header>
+  <button id="main" aria-live="polite"></button>
+  <p id="status"></p>
+  <button id="undo" hidden>Deshacer</button>
+  <div id="missed" hidden>
+    <b>Ayer no quedó registrada.</b><br>Si no la tomaste, revisa el instructivo de tu marca o pregunta a tu médico, y usa condón mientras lo confirmas.
+    <button id="yes">Sí la tomé, marcar ayer</button>
+  </div>
+  <div id="pack" aria-label="Blíster de 28 días"></div>
+  <p class="soft">Toca un día pasado para corregirlo.</p>
+  <p class="soft" id="err" role="alert" hidden>No se pudo guardar en este navegador. Tu registro se perderá al cerrar.</p>
+</main>
+<dialog id="dlg">
+  <label>Primer día del blíster actual<input type="date" id="fs"></label>
+  <label>Hora habitual de toma<input type="time" id="ft"></label>
+  <label>Tema
+    <select id="fm">
+      <option value="auto">Automático</option>
+      <option value="light">Claro</option>
+      <option value="dark">Oscuro</option>
+    </select>
+  </label>
+  <button class="b p" id="save">Guardar</button>
+  <button class="b" id="new">Empezar blíster nuevo hoy</button>
+  <button class="b" id="close">Cancelar</button>
+</dialog>
+<script>
+const $ = id => document.getElementById(id), KEY = 'mipastilla.v1';
+let S = {start: '', time: '21:00', theme: 'auto', taken: {}};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY))); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { $('err').hidden = false; } };
+const two = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+const date = s => { const [y, m, d] = s.split('-'); return new Date(y, m - 1, d, 12); };
+const add = (s, n) => { const d = date(s); d.setDate(d.getDate() + n); return iso(d); };
+const gap = (a, b) => Math.round((date(b) - date(a)) / 864e5);
+const nice = s => date(s).toLocaleDateString('es-MX', {weekday: 'short', day: 'numeric', month: 'short'});
+const dur = m => (m > 59 ? Math.floor(m / 60) + ' h ' : '') + (m % 60) + ' min';
+const days = n => n + (n == 1 ? ' día' : ' días');
+const has = s => S.taken[s] !== undefined;
+const root = document.documentElement, hostTheme = root.getAttribute('data-theme');
+
+function theme() {
+  const t = S.theme == 'auto' ? hostTheme : S.theme;
+  t ? root.setAttribute('data-theme', t) : root.removeAttribute('data-theme');
+}
+
+function button(state, big, small) {
+  const b = $('main');
+  b.dataset.s = state;
+  b.textContent = big;
+  const s = document.createElement('small');
+  s.textContent = small;
+  b.append(s);
+}
+
+function render() {
+  const now = new Date(), today = iso(now), diff = S.start ? gap(S.start, today) : -1;
+  const on = diff >= 0, i = on ? diff % 28 : -1, first = on ? add(today, -i) : S.start, rest = i > 20;
+  $('status').textContent = '';
+  $('status').className = '';
+  $('undo').hidden = $('missed').hidden = true;
+  $('ring').style.setProperty('--p', on ? (i + 1) / 28 * 100 + '%' : '0%');
+  $('num').textContent = on ? (rest ? i - 20 : i + 1) : '-';
+  $('title').textContent = on ? (rest ? 'Día ' + (i - 20) + ' de 7' : 'Día ' + (i + 1) + ' de 21') : 'Mi pastilla';
+  $('kind').textContent = on ? (rest ? 'Semana de descanso' : 'Pastilla activa') : '';
+  $('next').textContent = on ? 'Próximo blíster: ' + nice(add(first, 28)) : '';
+
+  if (!S.start) button('wait', 'Configurar mi blíster', 'Toma unos segundos');
+  else if (!on) button('wait', 'Aún no empieza', 'Inicia en ' + days(-diff));
+  else if (rest) {
+    button('rest', 'Día ' + (i - 20) + ' de descanso', 'Sin pastilla hoy');
+    $('status').textContent = 'Faltan ' + days(28 - i) + ' para el siguiente blíster';
+  } else if (has(today)) {
+    button('done', 'Tomada hoy', S.taken[today] ? 'a las ' + S.taken[today] : '');
+    $('undo').hidden = false;
+    $('status').textContent = 'Tu hora habitual: ' + S.time;
+  } else {
+    button('todo', 'Registrar toma de hoy', 'Un toque');
+    const [h, m] = S.time.split(':'), d = now.getHours() * 60 + now.getMinutes() - h * 60 - +m;
+    $('status').textContent = d < 0 ? 'Te toca a las ' + S.time + ' (en ' + dur(-d) + ')' : d <= 60 ? 'Ya es hora de tomarla' : 'Te pasaste de la hora por ' + dur(d);
+    if (d > 60) $('status').className = 'late';
+  }
+
+  if (on && i >= 1 && i <= 21 && !has(add(today, -1))) $('missed').hidden = false;
+
+  const p = $('pack');
+  p.textContent = '';
+  for (let k = 0; k < 28; k++) {
+    const day = first ? add(first, k) : '', c = document.createElement('button'), r = k > 20, t = !r && day && has(day);
+    c.className = 'c' + (r ? ' r' : '') + (t ? ' t' : '') + (on && k > i ? ' f' : '') + (on && !r && k < i && !t ? ' m' : '') + (k == i ? ' h' : '');
+    c.textContent = t ? '✓' : k + 1;
+    c.disabled = r || !on || k > i;
+    c.setAttribute('aria-label', 'Día ' + (k + 1) + (day ? ', ' + nice(day) : '') + (t ? ', tomada' : r ? ', descanso' : ', sin registrar'));
+    c.onclick = () => {
+      if (has(day)) delete S.taken[day];
+      else S.taken[day] = day == iso(new Date()) ? clock() : '';
+      save();
+      render();
+    };
+    p.append(c);
+  }
+}
+
+const clock = () => { const d = new Date(); return two(d.getHours()) + ':' + two(d.getMinutes()); };
+function open() {
+  $('fs').value = S.start || iso(new Date());
+  $('ft').value = S.time;
+  $('fm').value = S.theme;
+  $('new').textContent = 'Empezar blíster nuevo hoy';
+  $('new').dataset.ok = '';
+  $('dlg').showModal();
+}
+
+$('gear').onclick = open;
+$('main').onclick = () => {
+  const s = $('main').dataset.s;
+  if (!S.start) return open();
+  if (s != 'todo') return;
+  S.taken[iso(new Date())] = clock();
+  save();
+  render();
+  navigator.vibrate && navigator.vibrate(40);
+};
+$('undo').onclick = () => { delete S.taken[iso(new Date())]; save(); render(); };
+$('yes').onclick = () => { S.taken[add(iso(new Date()), -1)] = ''; save(); render(); };
+$('save').onclick = () => {
+  S.start = $('fs').value || S.start;
+  S.time = $('ft').value || S.time;
+  S.theme = $('fm').value;
+  save();
+  theme();
+  render();
+  $('dlg').close();
+};
+$('new').onclick = e => {
+  const b = e.target;
+  if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Toca otra vez para confirmar'; return; }
+  S.start = iso(new Date());
+  save();
+  render();
+  $('dlg').close();
+};
+$('close').onclick = () => $('dlg').close();
+
+document.addEventListener('visibilitychange', render);
+setInterval(render, 30000);
+theme();
+render();
+</script>
+</body>
+</html
